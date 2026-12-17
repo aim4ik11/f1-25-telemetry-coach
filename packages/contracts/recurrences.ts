@@ -1,0 +1,17 @@
+export type RecurrenceKind =
+  "traction_loss" | "oversteer" | "wheelspin" | "understeer" | "off_track";
+
+export type RecurrenceHit = { lap: number; distance_m: number };
+
+export type RecurrencePattern = {
+  kind: RecurrenceKind;
+  corner_id: number | null;
+  hits: RecurrenceHit[];
+};
+
+export type RecurrencesResponse = {
+  valid_laps: number;
+  excluded_laps: number;
+  analyzed_laps: number;
+  patterns: RecurrencePattern[];
+};
