@@ -1,0 +1,269 @@
+.hist-actions,
+.cmp-tags,
+.cmp-map {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hist-actions {
+  justify-content: flex-end;
+}
+.exchange button,
+.cmp button {
+  background: #1b2027;
+  border: 1px solid #383f48;
+  color: var(--apex-text);
+  padding: 0 14px;
+  border-radius: 9px;
+  font:
+    600 14px "Inter Variable",
+    sans-serif;
+  min-height: 44px;
+  cursor: pointer;
+}
+.exchange small {
+  display: block;
+  color: var(--apex-muted);
+  font-size: 12px;
+  max-width: 210px;
+}
+.exchange button:hover,
+.cmp button:hover {
+  border-color: var(--apex-lime);
+}
+.cmp-panel {
+  margin: 16px 0;
+  border-radius: 12px;
+  background: #0e1115;
+  border: 1px solid #2e343b;
+  padding: 0 16px;
+}
+.cmp-panel summary {
+  cursor: pointer;
+  color: var(--apex-lime);
+  font-weight: 650;
+  padding: 15px 0;
+}
+.cmp label {
+  justify-content: start;
+}
+.cmp select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.cmp p,
+.cmp-tags {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.cmp-tags > div {
+  flex: 1 1 255px;
+  font-size: 13px;
+  border-left: 3px solid currentColor;
+  padding-left: 10px;
+  margin-bottom: 8px;
+}
+.cmp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: center;
+  margin: 15px 0;
+}
+.cmp-map {
+  justify-content: space-between;
+  color: var(--apex-text);
+}
+.cmp input {
+  width: 100%;
+  margin: 0;
+  height: 44px;
+  accent-color: var(--apex-lime);
+}
+.cmp svg {
+  display: block;
+  width: 100%;
+  fill: currentColor;
+}
+.cmp .line0 {
+  color: var(--apex-lime);
+}
+.cmp .line1 {
+  color: #55dafa;
+}
+.cmp path {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+  vector-effect: non-scaling-stroke;
+}
+.cmp .line1 path,
+.cmp path.line1 {
+  stroke-dasharray: 5 4;
+}
+.cmp-row {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  font-size: 12px;
+  border-top: 1px solid #262c34;
+}
+.cmp-row b {
+  display: inline-block;
+  margin: 4px 8px 0 0;
+}
+.cmp-row svg {
+  height: 60px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  background: repeating-linear-gradient(
+    90deg,
+    #22272d 0 1px,
+    transparent 1px 25%
+  );
+}
+.cmp-corners {
+  margin: 20px 0 16px;
+  padding-top: 14px;
+  border-top: 1px solid #2e343b;
+}
+.cmp-corners header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+.cmp-corners h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.cmp-corners ul {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  margin: 0 0 9px;
+  list-style: none;
+}
+.cmp-corners button {
+  display: grid;
+  grid-template-columns: 1.15fr 0.9fr 1.25fr 0.85fr 0.85fr;
+  align-items: start;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-corners button[aria-current="location"] {
+  border-color: var(--apex-lime);
+  background: #222b1b;
+}
+.cmp-corners button:focus-visible {
+  outline: 2px solid var(--apex-lime);
+  outline-offset: 2px;
+}
+.cmp-corners button:disabled {
+  cursor: default;
+}
+.cmp-corners small {
+  color: var(--apex-muted);
+  font-size: 11px;
+}
+.cmp-corners button small {
+  display: block;
+  line-height: 1.3;
+}
+.cmp-corners button .cmp-corner-conflict {
+  color: #f3ba5a;
+}
+.cmp-corner-elapsed strong {
+  font-size: 15px;
+}
+.cmp-coaching {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px 12px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.cmp-coaching-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+}
+.cmp-coaching .cmp-advice {
+  margin: 0;
+}
+.cmp-coaching-note {
+  color: var(--apex-muted);
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+.cmp-evidence summary {
+  padding: 7px 0;
+}
+.cmp-evidence dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 4px 14px;
+  margin: 0;
+}
+.cmp-evidence dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #262c34;
+}
+.cmp-evidence dt {
+  color: var(--apex-muted);
+}
+.cmp-evidence dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 580px) {
+  .cmp-corners button {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+  .cmp-corner-name {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .cmp-evidence summary {
+    display: list-item;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-block: 12px;
+  }
+}
+@media (max-width: 850px) {
+  .cmp-grid {
+    display: block;
+  }
+  .cmp-row {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+  .hist-actions {
+    gap: 4px;
+  }
+  .cmp-panel {
+    padding: 0 9px;
+  }
+  .cmp-grid > div:first-child {
+    margin-bottom: 14px;
+  }
+  .cmp .cmp-map {
+    margin-top: 8px;
+  }
+}

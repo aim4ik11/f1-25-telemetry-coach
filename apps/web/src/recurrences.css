@@ -1,0 +1,43 @@
+.recurrences-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-weight: 600 !important;
+}
+.recurrences-content button {
+  background: #101216;
+  padding: 0 12px;
+  border: 1px solid var(--apex-line);
+  border-radius: 8px;
+}
+.recurrences-counts,
+.recurrences-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.recurrences-counts div {
+  flex: 1 1 90px;
+}
+.recurrences-counts dd {
+  margin: 4px 0;
+  color: var(--apex-text);
+  font-size: 20px;
+}
+.recurrences-patterns,
+.recurrences-hits {
+  list-style: none;
+  padding: 0;
+}
+.recurrences-patterns > li {
+  border-top: 1px solid var(--apex-line);
+  padding: 12px 0;
+}
+.recurrences-patterns h3 {
+  color: var(--apex-text);
+  margin: 0 0 8px;
+}

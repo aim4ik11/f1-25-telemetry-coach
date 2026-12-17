@@ -1,0 +1,131 @@
+.apex-profile-trigger,
+.apex-profile-dialog button {
+  min-height: 44px;
+  color: var(--apex-text);
+  background: var(--apex-card);
+  border: 1px solid var(--apex-line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.apex-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 12px;
+}
+
+.apex-profile-trigger:hover,
+.apex-profile-dialog button:hover:enabled {
+  border-color: var(--apex-lime);
+}
+
+.apex-profile-trigger svg {
+  color: var(--apex-lime);
+}
+
+.apex-profile-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 5vw, 24px);
+  overflow: auto;
+  color: var(--apex-text);
+  background: var(--apex-card);
+  border: 1px solid var(--apex-line);
+  border-radius: 12px;
+}
+
+.apex-profile-dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.apex-profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.apex-profile-heading h2 {
+  margin: 0;
+  font:
+    italic 700 30px / 1 "Barlow Condensed",
+    sans-serif;
+}
+
+.apex-profile-dialog p {
+  margin: 4px 0 16px;
+  color: var(--apex-muted);
+  font-size: 13px;
+}
+
+.apex-profile-dialog .apex-profile-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+}
+
+.apex-profile-dialog fieldset {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.apex-profile-dialog label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.apex-profile-dialog input,
+.apex-profile-dialog select {
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 10px;
+  color: var(--apex-text);
+  background: var(--apex-bg);
+  border: 1px solid var(--apex-line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.apex-profile-trigger:focus-visible,
+.apex-profile-dialog :is(button, input, select):focus-visible {
+  outline: 2px solid var(--apex-lime);
+  outline-offset: 2px;
+}
+
+.apex-profile-dialog .apex-profile-primary {
+  justify-self: start;
+  padding-inline: 14px;
+  color: #141c0a;
+  background: var(--apex-lime);
+  font-weight: 650;
+}
+
+.apex-profile-dialog :disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.apex-profile-dialog [role="status"]:not(:empty),
+.apex-profile-dialog [role="alert"]:not(:empty) {
+  margin-block: 10px;
+  font-size: 13px;
+}
+
+.apex-profile-dialog [role="status"] {
+  color: var(--apex-lime);
+}
+
+.apex-profile-dialog [role="alert"] {
+  color: #ffaba4;
+}

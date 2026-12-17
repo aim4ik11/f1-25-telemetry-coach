@@ -1,0 +1,76 @@
+.corner-map svg {
+  display: block;
+  width: 100%;
+  fill: currentColor;
+}
+.corner-map .line0 {
+  color: var(--apex-lime);
+}
+.corner-map .line1 {
+  color: #55dafa;
+}
+.corner-map path {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
+  vector-effect: non-scaling-stroke;
+}
+.corner-map .line1 path {
+  stroke-dasharray: 5 4;
+}
+.corner-map .corner-map-selected {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.corner-map .corner-map-linked {
+  stroke: #f5ad43;
+  stroke-width: 7;
+  opacity: 0.8;
+}
+.corner-map-marker {
+  cursor: pointer;
+}
+.corner-map-marker[aria-disabled="true"] {
+  cursor: default;
+}
+.corner-map-leader {
+  pointer-events: none;
+}
+.corner-map-leader line {
+  stroke: #9ca3af;
+}
+.corner-map-marker circle {
+  fill: var(--apex-bg);
+  stroke: var(--apex-text);
+}
+.corner-map-leader .corner-map-anchor {
+  fill: var(--apex-text);
+}
+.corner-map-marker text {
+  fill: var(--apex-text);
+  font-size: 15px;
+  font-weight: 700;
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+.corner-map-marker[aria-current] circle,
+.corner-map-marker:focus-visible circle {
+  stroke: var(--apex-lime);
+  stroke-width: 3;
+}
+.corner-map-caption {
+  display: block;
+  color: var(--apex-text);
+}
+.annotation-map {
+  margin-block: 8px;
+}
+.annotation-map .corner-map {
+  max-width: 510px;
+}
+.corner-map-marker:focus:not(:focus-visible) {
+  outline: none;
+}
+.corner-map-leader .corner-map-anchor.source-b {
+  fill: #55dafa;
+}

@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { once } from "node:events";
+import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { chromium } from "playwright-core";
+
+assert.equal(
+  process.argv.length,
+  3,
+  "Usage: node tests/recurrences.mjs <EXP-02 snapshot>",
+);
+for (const width of [1380, 390]) {
+  let browser;
+  let server;
+  const root = await mkdtemp(join(tmpdir(), "telemetry-recurrences-"));
+
+  try {
+    const db = join(root, "sessions.sqlite");
+    const source = resolve(process.argv[2]);
+    assert.ok(
+      !existsSync(source + "-wal") && !existsSync(source + "-journal"),
+      "Use a closed SQLite snapshot",
+    );
+    await copyFile(source, db);
+    server = spawn(
+      "../server/.venv/bin/python",
+      [
+        "-m",
+        "telemetry_coach.dashboard",
+        "--db",
+        db,
+        "--web",
+        "dist",
+        "--port",
+        "0",
+        "--udp-port",
+        "0",
+        "--stop-on-eof",
+      ],
+      {
+        env: { ...process.env, PYTHONPATH: "../server/src" },
+        stdio: ["pipe", "pipe", "inherit"],
+      },
+    );
+    const lines = createInterface({ input: server.stdout });
+    const url = await Promise.race([
+      once(lines, "line").then(([line]) => JSON.parse(line).url),
+      once(server, "exit").then(([code]) => {
+        throw new Error(`Dashboard exited before readiness (${code})`);
+      }),
+    ]);
+
+    browser = await chromium.launch({ channel: "chrome" });
+
+    const page = await browser.newPage({
+      viewport: { width, height: 875 },
+      hasTouch: width < 500,
+    });
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.setDefaultTimeout(15000);
+
+    await page.goto(url);
+    const nav = page.getByRole("navigation");
+    const sessions = page.locator(".hist-list button");
+    await nav.getByRole("button", { name: "Sessions", exact: true }).click();
+    await sessions.filter({ hasText: "Spa-Francorchamps" }).first().click();
+    const toggle = page.getByRole("button", {
+      name: "Recurring patterns",
+      exact: true,
+    });
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    const endpoint = "**/recurrences";
+    await page.route(endpoint, (route) => route.abort(), { times: 1 });
+    await toggle.click();
+    const retry = page.getByRole("button", { name: "Retry", exact: true });
+    await retry.waitFor();
+    await page.route(
+      endpoint,
+      (route) =>
+        route.fulfill({
+          json: {
+            valid_laps: 3,
+            excluded_laps: 0,
+            analyzed_laps: 3,
+            patterns: [],
+          },
+        }),
+      { times: 1 },
+    );
+    await retry.click();
+    await page.getByText("No recurring patterns detected.").waitFor();
+    await toggle.click();
+    // Real data from an unmodified private snapshot for evidence navigation.
+    for (const [track, corner, expectedLaps] of [
+      ["Spa-Francorchamps", 6, [9, 11, 15]],
+      ["Interlagos", 7, [5, 16, 17]],
+    ]) {
+      await sessions.filter({ hasText: track }).first().click();
+      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      const response = page.waitForResponse((response) =>
+        response.url().endsWith("/recurrences"),
+      );
+      await toggle.click();
+      const report = await (await response).json();
+      const pattern = report.patterns.find(
+        (pattern) =>
+          pattern.kind === "traction_loss" &&
+          pattern.corner_id === corner &&
+          expectedLaps.every((lap) =>
+            pattern.hits.some((hit) => hit.lap === lap),
+          ),
+      );
+      assert.ok(
+        pattern,
+        `Expected traction loss in ${track} T${corner} on laps ${expectedLaps}`,
+      );
+      assert.deepEqual(
+        pattern.hits.map((hit) => hit.lap),
+        expectedLaps,
+      );
+      const hit = pattern.hits[0];
+      const lapPath = new RegExp(`/laps/${hit.lap}/driving$`);
+      const driving = page.waitForResponse((r) => lapPath.test(r.url()));
+      const evidence = page
+        .getByRole("button", {
+          name: `View driving analysis · Lap ${hit.lap} · ${Math.round(hit.distance_m)} m`,
+        })
+        .first();
+      await evidence.click();
+      assert.equal((await driving).status(), 200);
+      await page
+        .getByRole("heading", { name: `Lap ${hit.lap}`, exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .locator("details[open] > summary")
+          .filter({ hasText: "Driving analysis" })
+          .count(),
+        1,
+      );
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      // Closing and reopening evidence on the already selected lap must work.
+      const summary = page.locator(".driving > summary");
+      await summary.click();
+      assert.equal(await page.locator(".driving[open]").count(), 0);
+      const reopened = page.waitForResponse((r) => lapPath.test(r.url()));
+      await evidence.click();
+      assert.equal((await reopened).status(), 200);
+      assert.equal(await page.locator(".driving[open]").count(), 1);
+      assert.ok(
+        await summary.evaluate((element) => document.activeElement === element),
+      );
+      await toggle.click();
+    }
+    assert.deepEqual(pageErrors, []);
+    console.log("recurrences", width, "passed");
+    await page.close();
+  } finally {
+    if (browser) await browser.close();
+    if (server && server.exitCode === null && server.signalCode === null) {
+      const stopped = once(server, "exit");
+      server.stdin.end();
+      await stopped;
+    }
+    await rm(root, { force: true, recursive: true });
+  }
+}

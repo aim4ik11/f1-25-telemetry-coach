@@ -1,0 +1,108 @@
+.driving {
+  background: #101216;
+  border: 1px solid var(--apex-line);
+  border-radius: 10px;
+  margin-top: 12px;
+  padding: 0 12px;
+  overflow-wrap: anywhere;
+}
+.driving summary {
+  cursor: pointer;
+  padding: 13px 0;
+  color: var(--apex-text);
+  font-weight: 650;
+}
+.driving p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.driving-timeline {
+  position: relative;
+  height: 44px;
+}
+.driving-timeline::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  border-top: 2px solid #474d58;
+}
+.driving-timeline button {
+  position: absolute;
+  top: 0;
+  border: 0;
+  min-width: 6px;
+  padding: 0;
+  background: transparent;
+}
+.driving-timeline button::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 4px) 0 auto;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--apex-lime);
+}
+.driving-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.driving-events {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.driving-event {
+  border-top: 1px solid var(--apex-line);
+  padding-top: 8px;
+}
+.driving-event button,
+.driving-error button {
+  border: 1px solid var(--apex-line);
+  border-radius: 8px;
+  background: var(--apex-card);
+  padding: 8px 10px;
+}
+.driving-event button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.driving-event button span {
+  color: var(--apex-lime);
+}
+.driving-event dl {
+  margin: 0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.driving-event dl div {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--apex-card);
+}
+.driving-event dd {
+  color: var(--apex-text);
+  margin: 2px 0 0;
+}
+.driving-error {
+  margin-bottom: 12px;
+}
+.driving-breakdown {
+  margin-top: 10px;
+}
+.driving-breakdown summary {
+  color: var(--apex-lime);
+  cursor: pointer;
+  padding: 12px 0;
+}
+.driving-breakdown > div {
+  border-left: 2px solid var(--apex-line);
+  padding: 0 12px;
+  margin: 12px 0;
+}

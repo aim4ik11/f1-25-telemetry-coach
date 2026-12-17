@@ -1,0 +1,214 @@
+.annotations {
+  width: min(1120px, 96vw);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 20px;
+  color: #e8edf4;
+  background: #101923;
+  border: 1px solid #42536a;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+.annotations::backdrop {
+  background: #080d16;
+}
+.annotations header,
+.annotation-meta,
+.annotation-turns,
+.annotation-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.annotations header {
+  justify-content: space-between;
+}
+.annotation-meta,
+.annotation-turns {
+  margin: 12px 0;
+}
+.annotation-meta b {
+  margin-left: auto;
+}
+.annotation-content {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+  gap: 20px;
+}
+.annotation-graph {
+  margin: 8px 0;
+  padding: 5px;
+  background: #182535;
+  border-radius: 5px;
+}
+.annotation-graph > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.annotation-graph svg {
+  display: block;
+  width: 100%;
+  height: 55px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.ann-a {
+  color: #58e0cb;
+  stroke: #58e0cb;
+}
+.ann-b {
+  color: #ffba68;
+  stroke: #ffba68;
+}
+.annotation-graph path {
+  stroke-width: 1.5;
+}
+.ann-apex {
+  stroke: #a4acb5;
+  stroke-dasharray: 4;
+}
+.ann-cursor {
+  stroke: white;
+}
+.annotation-graph small {
+  margin-left: auto;
+}
+.annotations fieldset {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 12px;
+  border: 1px solid #42536a;
+}
+.annotations fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+}
+.annotations textarea {
+  display: block;
+  width: 100%;
+  min-height: 80px;
+  box-sizing: border-box;
+  resize: vertical;
+}
+.annotations input[type="range"] {
+  width: 100%;
+}
+.annotations button[aria-pressed="true"] {
+  border-color: #58e0cb;
+  color: #58e0cb;
+}
+.annotation-actions {
+  margin-top: 12px;
+}
+@media (max-width: 700px) {
+  .annotations {
+    padding: 12px;
+  }
+  .annotation-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .annotations button {
+    min-height: 42px;
+  }
+  .annotations fieldset label {
+    min-height: 40px;
+  }
+}
+.hist .annotation-open,
+.hist .annotations button {
+  background: #191d23;
+  color: var(--apex-text);
+  border: 1px solid #363b45;
+  border-radius: 7px;
+  padding: 6px 12px;
+  min-height: 34px;
+}
+.hist .annotation-open {
+  margin: 8px 0;
+  min-height: 44px;
+}
+.hist .annotations button[aria-pressed="true"] {
+  background: #22291f;
+  color: var(--apex-lime);
+  border-color: #789949;
+}
+.hist .annotations .annotation-primary {
+  background: var(--apex-lime);
+  color: #14171c;
+  font-weight: 700;
+}
+.hist .annotations {
+  background: var(--apex-bg);
+  border-color: #363b45;
+  color: var(--apex-text);
+}
+.annotations::backdrop {
+  background: #080a0d;
+}
+.hist .annotations section {
+  margin: 0;
+  padding: 12px;
+  border-radius: 9px;
+}
+.hist .annotations h3 {
+  margin: 0 0 6px;
+}
+.annotation-meta,
+.annotation-turns {
+  margin: 8px 0;
+}
+.annotation-turns {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 3px 0;
+}
+.annotation-turns button {
+  flex-shrink: 0;
+}
+.annotation-graph {
+  background: #101216;
+  margin: 5px 0;
+}
+.annotation-graph svg {
+  height: 45px;
+}
+.annotations fieldset {
+  gap: 2px;
+  border-color: var(--apex-line);
+  padding: 6px 10px;
+}
+.hist .annotations fieldset label {
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: nowrap;
+  padding: 3px;
+  cursor: pointer;
+}
+.annotations fieldset input,
+.annotations input[type="range"] {
+  accent-color: var(--apex-lime);
+}
+.hist .annotations textarea {
+  background: #101216;
+  border: 1px solid #363b45;
+  border-radius: 7px;
+  color: var(--apex-text);
+  padding: 8px;
+  font: inherit;
+}
+@media (max-width: 700px) {
+  .hist .annotations button {
+    min-height: 42px;
+  }
+  .hist .annotations section {
+    padding: 8px;
+  }
+  .annotation-meta b {
+    margin-left: 0;
+  }
+}
