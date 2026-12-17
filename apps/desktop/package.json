@@ -1,0 +1,11 @@
+{
+  "name": "@telemetry/desktop",
+  "private": true,
+  "main": "electron.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^41.0.0"
+  }
+}

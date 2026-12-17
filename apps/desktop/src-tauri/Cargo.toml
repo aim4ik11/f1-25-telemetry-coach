@@ -1,0 +1,18 @@
+[package]
+name = "telemetry-coach"
+version = "0.3.0"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", default-features = false, features = ["wry"] }
+serde_json = "1"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true

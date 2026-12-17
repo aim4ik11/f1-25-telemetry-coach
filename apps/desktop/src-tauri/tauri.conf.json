@@ -1,0 +1,10 @@
+{
+  "productName": "F1 Telemetry Coach",
+  "identifier": "local.telemetry.coach",
+  "version": "0.3.0",
+  "app": {
+    "windows": [],
+    "security": { "capabilities": [] }
+  },
+  "bundle": { "active": false }
+}
