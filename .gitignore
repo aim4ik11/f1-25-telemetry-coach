@@ -1,0 +1,33 @@
+.DS_Store
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+node_modules/
+dist/
+build/
+target/
+coverage/
+*.log
+# Private sessions, credentials, training data and exports
+/local/
+*.sqlite*
+*.db
+*.db-*
+*.pcap
+*.pcapng
+
+*.f1cap
+*.f1cap.zst
+
+# Generated Tauri schemas
+/apps/desktop/src-tauri/gen/

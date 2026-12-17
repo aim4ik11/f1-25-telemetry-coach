@@ -1,0 +1,9 @@
+{
+  "name": "f1-telemetry-coach",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "desktop": "pnpm --filter @telemetry/web build && pnpm --filter @telemetry/desktop start",
+    "build": "pnpm --filter @telemetry/web build"
+  }
+}
