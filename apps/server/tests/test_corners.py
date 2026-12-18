@@ -23,7 +23,14 @@ def monza_points() -> list[dict]:
 
 @pytest.mark.parametrize(
     ("track_id", "length_m", "count"),
-    [(11, 5798, 11), (3, 5408, 15), (7, 5890, 18), (10, 7007, 19), (16, 4294, 15)],
+    [
+        (11, 5798, 11),
+        (3, 5408, 15),
+        (7, 5890, 18),
+        (10, 7007, 19),
+        (16, 4294, 15),
+        (6, 4371, 14),
+    ],
 )
 def test_catalogue_defines_ordered_nonoverlapping_corners(
     track_id: int, length_m: int, count: int
@@ -234,7 +241,7 @@ def test_sub_metre_raw_gap_is_not_hidden_by_complete_grid(tmp_path: Path, gap_ms
 
 @pytest.mark.parametrize(
     ("track_id", "length_m", "count", "linked"),
-    [(10, 7007, 19, (2, 3, 4)), (16, 4294, 15, (1, 2, 3))],
+    [(10, 7007, 19, (2, 3, 4)), (16, 4294, 15, (1, 2, 3)), (6, 4371, 14, (1, 2))],
 )
 def test_experiment_catalogues_compare_and_annotations(
     tmp_path: Path, track_id: int, length_m: int, count: int, linked: tuple[int, ...]

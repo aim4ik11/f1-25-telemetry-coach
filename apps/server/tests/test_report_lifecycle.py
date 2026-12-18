@@ -102,7 +102,7 @@ def test_burst_retries_interrupted_report(tmp_path: Path) -> None:
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("generation", [1, 2])
+@pytest.mark.parametrize("generation", [1, 2, 3])
 def test_previous_coaching_generation_is_ignored(tmp_path: Path, generation: int) -> None:
     with Store(tmp_path / "cache.sqlite") as db:
         db.prepare_reports()

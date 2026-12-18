@@ -168,7 +168,7 @@ def _decode(row: sqlite3.Row) -> list[Fields]:
 
 
 # Internal cache generation is independent of the report JSON schema.
-_REPORT_GENERATION = 3
+_REPORT_GENERATION = 4
 
 
 class Store:

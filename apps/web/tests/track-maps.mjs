@@ -72,6 +72,7 @@ for (const width of [1380, 390]) {
     for (const [name, slug, lap, turn] of [
       ["Spa-Francorchamps", "spa", "1:46.665", 6],
       ["Interlagos", "interlagos", "1:11.154", 2],
+      ["Montréal", "montreal", "1:15.877", 8],
     ]) {
       const catalog = JSON.parse(
         await readFile(

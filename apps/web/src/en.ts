@@ -72,6 +72,7 @@ export const en = {
   bahrain: "Bahrain",
   spa: "Spa-Francorchamps",
   interlagos: "Interlagos",
+  montreal: "Montréal",
   cornerMap: {
     title: "Racing lines",
     unavailable: "Position unavailable",

@@ -4,7 +4,7 @@
 
 **[Повторювані події](docs/decisions/009-session-recurrences.md)** · У Sessions вибери сесію та відкрий Recurring patterns. На початку списку шукай [пріоритети тренування](docs/decisions/010-recurrence-severity.md). Натисни на номер кола, щоб відкрити Driving analysis. Для незалежної ручної розмітки переглядай підсумок після її завершення.
 
-**[Карти Spa та Interlagos](docs/experiment-track-maps.md)** · Запусти `TELEMETRY_DB="$PWD/local/exp02/study.sqlite" pnpm desktop`. У Sessions → Compare laps вибери номер на карті для переходу до апекса. У Label corners розгорни Racing lines.
+**[Карти Spa, Interlagos і Montréal](docs/experiment-track-maps.md)** · Запусти `TELEMETRY_DB="$PWD/local/exp02/study.sqlite" pnpm desktop`. У Sessions → Compare laps вибери номер на карті для переходу до апекса. У Label corners розгорни Racing lines.
 
 **[Ручна розмітка поворотів](docs/manual-annotations.md)** · У Sessions вибери валідне коло з автоматичним еталоном і відкрий Label corners. Для перевірки після збірки запусти з apps/web команду `node tests/annotations.mjs`. Сценарій використовує тимчасову синтетичну базу.
 

@@ -19,6 +19,7 @@ export function clock(n?: number | null) {
 }
 const tracks: Record<number, string> = {
   3: t.bahrain,
+  6: t.montreal,
   7: t.silverstone,
   10: t.spa,
   11: t.monza,

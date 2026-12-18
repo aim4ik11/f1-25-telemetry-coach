@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "status": "draft",
+  "track_id": 6,
+  "track_length_m": 4371,
+  "corners": [
+    {"id": 1, "start_m": 140, "apex_m": 270, "end_m": 296},
+    {"id": 2, "start_m": 296, "apex_m": 350, "end_m": 465},
+    {"id": 3, "start_m": 637, "apex_m": 727, "end_m": 768},
+    {"id": 4, "start_m": 768, "apex_m": 808, "end_m": 931},
+    {"id": 5, "start_m": 950, "apex_m": 1025, "end_m": 1137},
+    {"id": 6, "start_m": 1140, "apex_m": 1270, "end_m": 1310},
+    {"id": 7, "start_m": 1310, "apex_m": 1350, "end_m": 1475},
+    {"id": 8, "start_m": 1895, "apex_m": 2020, "end_m": 2055},
+    {"id": 9, "start_m": 2055, "apex_m": 2095, "end_m": 2230},
+    {"id": 10, "start_m": 2575, "apex_m": 2725, "end_m": 2780},
+    {"id": 11, "start_m": 2785, "apex_m": 2850, "end_m": 2970},
+    {"id": 12, "start_m": 3120, "apex_m": 3290, "end_m": 3355},
+    {"id": 13, "start_m": 3790, "apex_m": 3910, "end_m": 3938},
+    {"id": 14, "start_m": 3938, "apex_m": 3970, "end_m": 4060}
+  ]
+}

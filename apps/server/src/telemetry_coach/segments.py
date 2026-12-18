@@ -7,6 +7,7 @@ from typing import Any
 _TRACK_DIR = Path(__file__).resolve().parents[4] / "data" / "tracks"
 _TRACKS = {
     3: ("bahrain", 5408),
+    6: ("montreal", 4371),
     7: ("silverstone", 5890),
     10: ("spa", 7007),
     11: ("monza", 5798),
