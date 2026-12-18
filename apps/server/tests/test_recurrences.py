@@ -41,6 +41,8 @@ def test_distinct_laps_group_priority_and_span(tmp_path: Path, spread: int, expe
             (pattern,) = result["patterns"]
             assert pattern["kind"] == "traction_loss"
             assert pattern["corner_id"] is None
+            assert pattern["severity"] is None
+            assert pattern["priority"] is None
             assert pattern["hits"] == [
                 {"lap": lap, "distance_m": distance}
                 for lap, distance in enumerate((108, 133, 108 + spread), start=1)
@@ -73,3 +75,115 @@ def test_endpoint_auth_and_empty_result(tmp_path: Path) -> None:
             ).status == 404
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("hit_speeds", "control_speeds", "expected", "reverse"),
+    [
+        ([80, 90, 100], [100, 120, 140], 12.5, False),
+        ([0, 0, 0], [100, 120, 140], 50, True),
+        ([140, 150, 160], [100, 120, 140], 0, False),
+        ([80, 90, 100], [100, 120], None, False),
+        ([80, 90, 100], [0, 0, 0], None, False),
+    ],
+)
+def test_speed_severity(
+    tmp_path: Path,
+    hit_speeds: list[int],
+    control_speeds: list[int],
+    expected: float | None,
+    reverse: bool,
+) -> None:
+    with Store(tmp_path / "sessions.sqlite") as store:
+        sid = store.start("1", "driver", 20, {})
+        for lap, speed in enumerate(hit_speeds + control_speeds, start=1):
+            rows = _rows(count=4)
+            if lap <= 3:
+                rows += _rows(first=4, steer=-0.5, lateral_g=1.3, **WHEELSPIN, **REAR_SLIDE)
+            else:
+                rows += _rows(first=4)
+            rows += _rows(first=20, count=60)
+            for row in rows:
+                row["lap"] = lap
+                row["session_time_s"] += lap * 100
+                if row["distance_m"] >= 150:
+                    row["speed_kmh"] = speed
+                elif lap > 3:
+                    row["speed_kmh"] = 200
+                if reverse and lap <= 3 and row["distance_m"] == 172:
+                    row["distance_m"] = 168
+            for start in range(0, len(rows), 20):
+                store.append(sid, lap, 0, rows[start : start + 20])
+            store.finish_lap(sid, lap, 0, lap * 100 + 99, 90000, [], {})
+        store.finish(sid, {"reason": "session_end"})
+        (pattern,) = recurrences.report(store, sid)["patterns"]
+        assert pattern["priority"] is None  # Unknown corner cannot be prioritized.
+        severity = pattern["severity"]
+        if expected is None:
+            assert severity is None
+        else:
+            assert severity is not None
+            assert severity["start_m"] == 108
+            assert severity["end_m"] == 248
+            assert severity["controls"] == 3
+            assert severity["baseline_kmh"] == 120
+            assert severity["typical_kmh"] == min(144, sorted(hit_speeds)[1])
+            assert severity["score"] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("defect", ["start", "end", "gap", "pit", "nan", "missing"])
+def test_unmeasurable_speed_window(defect: str) -> None:
+    rows = _rows(count=71)
+    if defect == "start":
+        rows = rows[6:]
+    elif defect == "end":
+        rows = rows[:-6]
+    elif defect == "gap":
+        rows = rows[:20] + rows[28:]
+    elif defect == "pit":
+        rows[20]["pit"] = 1
+    elif defect == "nan":
+        rows[20]["speed_kmh"] = float("nan")
+    else:
+        del rows[20]["speed_kmh"]
+    assert recurrences._minimum([recurrences._speed_point(row) for row in rows], 100, 240) is None
+
+
+def test_rank_limits_distinct_corners_and_overlapping_windows() -> None:
+    specs = [
+        (1, 100, 10),
+        (2, 200, 20),  # Overlaps the first window.
+        (1, 400, 30),  # Same corner.
+        (None, 600, 40),
+        (3, 800, 50),
+        (4, 1000, 60),
+        (5, 1200, 70),  # Fourth eligible priority.
+        (6, 1400, 100),  # Zero score.
+        (7, 1800, 50),  # Missing coverage.
+    ]
+    patterns: list[recurrences.Pattern] = [
+        {
+            "kind": "traction_loss",
+            "corner_id": corner,
+            "hits": [{"lap": lap, "distance_m": start} for lap in [1, 2, 3]],
+            "severity": None,
+            "priority": None,
+        }
+        for corner, start, _ in reversed(specs)
+    ]
+    laps: dict[int, list[recurrences.SpeedPoint]] = {
+        lap: [
+            (distance, speed if lap <= 3 else 100)
+            for _, start, speed in specs[:-1]
+            for distance in range(start, start + 141, 10)
+            if not (start == 100 and distance >= 200)
+        ]
+        for lap in range(1, 7)
+    }
+    # Keep samples ordered through overlapping windows; preserve the first window's lower minimum.
+    for points in laps.values():
+        points.sort(key=lambda point: point[0] or 0)
+    recurrences._rank(patterns, laps)
+    assert [p["corner_id"] for p in patterns] == [1, 2, 1, None, 3, 4, 5, 6, 7]
+    assert [p["priority"] for p in patterns] == [1, None, None, None, 2, 3, None, None, None]
+    assert patterns[-1]["severity"] is None

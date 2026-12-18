@@ -1,9 +1,12 @@
 """Repeated reference-free handling observations within one session."""
 
 from collections import defaultdict
+from math import isfinite
+from statistics import median
 from typing import Any, TypedDict, cast
 
 from .driving import analyze
+from .protocol import Fields
 from .segments import _load_corners
 from .store import Store
 
@@ -15,10 +18,21 @@ class Hit(TypedDict):
     distance_m: float
 
 
+class Severity(TypedDict):
+    start_m: float
+    end_m: float
+    baseline_kmh: float
+    typical_kmh: float
+    controls: int
+    score: float
+
+
 class Pattern(TypedDict):
     kind: str
     corner_id: int | None
     hits: list[Hit]
+    severity: Severity | None
+    priority: int | None
 
 
 class Report(TypedDict):
@@ -54,6 +68,96 @@ def _windows(hits: list[Hit]) -> list[list[Hit]]:
     return result
 
 
+# Retain distance, speed and pit validity only, once per analyzed lap.
+SpeedPoint = tuple[float | None, float | None]
+
+
+def _number(value: object) -> float | None:
+    if isinstance(value, (int, float)) and isfinite(value):
+        return float(value)
+    return None
+
+
+def _speed_point(row: Fields) -> SpeedPoint:
+    distance = _number(row.get("distance_m"))
+    speed = _number(row.get("speed_kmh"))
+    if row.get("pit") or row.get("driver_status") in (2, 3) or speed is None or speed < 0:
+        speed = None
+    return distance, speed
+
+
+def _minimum(points: list[SpeedPoint], start: float, end: float) -> float | None:
+    distances: list[float] = []
+    speeds: list[float] = []
+    for distance, speed in points:
+        if distance is None:
+            return None
+        if start <= distance <= end:
+            if speed is None:
+                return None
+            if distances and abs(distance - distances[-1]) > 15:
+                return None
+            distances.append(distance)
+            speeds.append(speed)
+    distances.sort()
+    if not distances or distances[0] - start > 10 or end - distances[-1] > 10:
+        return None
+    if any(
+        not 0 <= right - left <= 15 for left, right in zip(distances, distances[1:], strict=False)
+    ):
+        return None
+    return min(speeds)
+
+
+def _severity(pattern: Pattern, laps: dict[int, list[SpeedPoint]]) -> Severity | None:
+    start = min(hit["distance_m"] for hit in pattern["hits"])
+    end = start + 140
+    hit_laps = {hit["lap"] for hit in pattern["hits"]}
+    hits: list[float] = []
+    controls: list[float] = []
+    for lap, points in laps.items():
+        minimum = _minimum(points, start, end)
+        if minimum is not None:
+            (hits if lap in hit_laps else controls).append(minimum)
+    if len(hits) != len(hit_laps) or len(controls) < 3:
+        return None
+    baseline, typical = median(controls), median(hits)
+    if baseline <= 0:
+        return None
+    return {
+        "start_m": start,
+        "end_m": end,
+        "baseline_kmh": baseline,
+        "typical_kmh": typical,
+        "controls": len(controls),
+        "score": 100 * max(0, 1 - typical / baseline) * len(hits) / len(laps),
+    }
+
+
+def _rank(patterns: list[Pattern], laps: dict[int, list[SpeedPoint]]) -> None:
+    for pattern in patterns:
+        pattern["severity"] = _severity(pattern, laps)
+    patterns.sort(
+        key=lambda pattern: -pattern["severity"]["score"] if pattern["severity"] else float("inf")
+    )
+    selected: list[Severity] = []
+    corners: set[int] = set()
+    for pattern in patterns:
+        severity, corner = pattern["severity"], pattern["corner_id"]
+        if severity is None or severity["score"] <= 0 or corner is None or corner in corners:
+            continue
+        if any(
+            severity["start_m"] <= other["end_m"] and other["start_m"] <= severity["end_m"]
+            for other in selected
+        ):
+            continue
+        selected.append(severity)
+        corners.add(corner)
+        pattern["priority"] = len(selected)
+        if len(selected) == 3:
+            break
+
+
 def report(store: Store, sid: int) -> Report:
     """Read selected completed attempts and group event onsets deterministically."""
     summary = store.summary(sid)
@@ -67,12 +171,12 @@ def report(store: Store, sid: int) -> Report:
     )
     valid = [lap for lap in laps if lap["valid"]]
     groups: dict[tuple[str, int | None], list[Hit]] = defaultdict(list)
-    analyzed = 0
+    speeds: dict[int, list[SpeedPoint]] = {}
     for lap in valid:
         rows = list(store.samples(sid, lap["number"], include_revision=True))
         if not rows:
             continue
-        analyzed += 1
+        speeds[lap["number"]] = [_speed_point(row) for row in rows]
         for event in analyze(rows)["events"]:
             kind = next((kind for kind in _PRIORITY if kind in event["types"]), None)
             if kind is None:
@@ -88,12 +192,14 @@ def report(store: Store, sid: int) -> Report:
         groups.items(), key=lambda item: (_PRIORITY.index(item[0][0]), item[0][1] or 0)
     ):
         patterns.extend(
-            {"kind": kind, "corner_id": corner, "hits": window} for window in _windows(hits)
+            {"kind": kind, "corner_id": corner, "hits": window, "severity": None, "priority": None}
+            for window in _windows(hits)
         )
     patterns.sort(key=lambda pattern: (pattern["kind"] != "traction_loss", -len(pattern["hits"])))
+    _rank(patterns, speeds)
     return {
         "valid_laps": len(valid),
         "excluded_laps": len(laps) - len(valid),
-        "analyzed_laps": analyzed,
+        "analyzed_laps": len(speeds),
         "patterns": patterns,
     }

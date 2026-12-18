@@ -3,10 +3,21 @@ export type RecurrenceKind =
 
 export type RecurrenceHit = { lap: number; distance_m: number };
 
+export type RecurrenceSeverity = {
+  start_m: number;
+  end_m: number;
+  baseline_kmh: number;
+  typical_kmh: number;
+  controls: number;
+  score: number;
+};
+
 export type RecurrencePattern = {
   kind: RecurrenceKind;
   corner_id: number | null;
   hits: RecurrenceHit[];
+  severity: RecurrenceSeverity | null;
+  priority: number | null;
 };
 
 export type RecurrencesResponse = {
