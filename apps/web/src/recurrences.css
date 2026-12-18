@@ -41,3 +41,26 @@
   color: var(--apex-text);
   margin: 0 0 8px;
 }
+.recurrences-patterns > .recurrences-priority {
+  border: 1px solid var(--apex-line);
+  border-left: 3px solid var(--apex-text);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.recurrences-priority-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.recurrences-severity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 8px 12px;
+  margin: 12px 0;
+}
+.recurrences-severity dd {
+  color: var(--apex-text);
+  margin: 4px 0 0;
+}

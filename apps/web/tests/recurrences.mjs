@@ -95,6 +95,34 @@ for (const width of [1380, 390]) {
     await retry.click();
     await page.getByText("No recurring patterns detected.").waitFor();
     await toggle.click();
+    await page.route(
+      endpoint,
+      (route) =>
+        route.fulfill({
+          json: {
+            valid_laps: 3,
+            excluded_laps: 0,
+            analyzed_laps: 3,
+            patterns: [
+              {
+                kind: "traction_loss",
+                corner_id: 6,
+                hits: [1, 2, 3].map((lap) => ({ lap, distance_m: 100 })),
+                severity: null,
+                priority: null,
+              },
+            ],
+          },
+        }),
+      { times: 1 },
+    );
+    await toggle.click();
+    await page.getByText("Severity unavailable.", { exact: true }).waitFor();
+    assert.equal(
+      await page.getByText("Priority 1", { exact: true }).count(),
+      0,
+    );
+    await toggle.click();
     // Real data from an unmodified private snapshot for evidence navigation.
     for (const [track, corner, expectedLaps] of [
       ["Spa-Francorchamps", 6, [9, 11, 15]],
@@ -123,6 +151,24 @@ for (const width of [1380, 390]) {
         pattern.hits.map((hit) => hit.lap),
         expectedLaps,
       );
+      assert.equal(pattern.priority, 1);
+      assert.ok(pattern.severity?.score > 0);
+      assert.ok(pattern.severity.controls >= 3);
+      const priority = page.getByText("Priority 1", { exact: true });
+      await priority.waitFor();
+      const card = page
+        .locator(".recurrences-patterns > li")
+        .filter({ has: priority });
+      assert.equal(await card.count(), 1);
+      for (const label of [
+        "Typical minimum",
+        "Baseline minimum",
+        "Control laps",
+        "Window",
+        "Score",
+      ]) {
+        await card.getByText(label, { exact: true }).waitFor();
+      }
       const hit = pattern.hits[0];
       const lapPath = new RegExp(`/laps/${hit.lap}/driving$`);
       const driving = page.waitForResponse((r) => lapPath.test(r.url()));

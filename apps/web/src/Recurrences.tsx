@@ -6,6 +6,15 @@ const en = {
   title: "Recurring patterns",
   explanation:
     "Repeated telemetry observations on at least three valid laps within 50 m. These signals alone cannot establish driving errors.",
+  severityExplanation:
+    "Typical and baseline speeds are the medians of lap minimum speeds within the same 140 m window, comparing laps with the pattern against at least three control laps without it. Score = 100 × max(0, 1 − typical / baseline) × hits / analyzed laps.",
+  priority: "Priority",
+  typical: "Typical minimum",
+  baseline: "Baseline minimum",
+  controls: "Control laps",
+  window: "Window",
+  score: "Score",
+  unavailable: "Severity unavailable.",
   valid: "Valid laps",
   excluded: "Excluded laps",
   analyzed: "Analyzed laps",
@@ -111,16 +120,54 @@ function RecurrencesContent({ url, token, disabled, selectLap }: Props) {
               {response.analyzed_laps < 3 ? en.insufficient : en.empty}
             </p>
           )}
+          {response.patterns.length > 0 && <p>{en.severityExplanation}</p>}
           <ul className="recurrences-patterns">
             {response.patterns.map((pattern, index) => (
-              <li key={index}>
+              <li
+                key={index}
+                className={
+                  pattern.priority != null ? "recurrences-priority" : undefined
+                }
+              >
                 <h3>
+                  {pattern.priority != null && (
+                    <span className="recurrences-priority-label">
+                      {en.priority} {pattern.priority}
+                    </span>
+                  )}
                   {en.kinds[pattern.kind]} ·{" "}
                   {pattern.corner_id === null
                     ? en.distance
                     : `${en.corner} ${pattern.corner_id}`}
                   {` · ${pattern.hits.length}/${response.analyzed_laps} ${en.frequency}`}
                 </h3>
+                {pattern.severity ? (
+                  <dl className="recurrences-severity">
+                    {[
+                      [
+                        en.typical,
+                        `${pattern.severity.typical_kmh.toFixed(1)} km/h`,
+                      ],
+                      [
+                        en.baseline,
+                        `${pattern.severity.baseline_kmh.toFixed(1)} km/h`,
+                      ],
+                      [en.controls, pattern.severity.controls],
+                      [
+                        en.window,
+                        `${Math.round(pattern.severity.start_m)}–${Math.round(pattern.severity.end_m)} m`,
+                      ],
+                      [en.score, pattern.severity.score.toFixed(2)],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p>{en.unavailable}</p>
+                )}
                 <ul className="recurrences-hits">
                   {pattern.hits.map((hit, hitIndex) => (
                     <li key={hitIndex}>
