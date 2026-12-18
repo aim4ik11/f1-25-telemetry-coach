@@ -289,10 +289,16 @@ def compare(
     if ref_sid is not None and ref_lap is not None:
         reference = _find(_laps(store, ref_sid), ref_lap)
         if (sid, lap) == (ref_sid, ref_lap) or not reference["valid"]:
+            if blind:
+                reasons.append("Select another valid reference lap.")
+                return result
             raise ValueError("Select another valid reference lap.")
         if ctx.get("track_id") in (None, -1) or any(
             ctx.get(k) != reference["context"].get(k) for k in _TRACK
         ):
+            if blind:
+                reasons.append("Reference must use the same track configuration.")
+                return result
             raise ValueError("Reference must use the same track configuration.")
     else:
         reference = _automatic(store, target, typical, reasons)
@@ -361,7 +367,7 @@ def compare(
     reasons.extend(warnings)
     if not result["points"]:
         reasons.append("No continuous overlapping telemetry.")
-    elif not manual and not warnings:
+    elif (not manual or blind) and not warnings:
         result["eligible"] = True
     if blind:
         result["corners"] = corners

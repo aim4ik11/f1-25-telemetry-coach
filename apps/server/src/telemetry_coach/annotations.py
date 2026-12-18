@@ -25,7 +25,15 @@ class AnnotationUnavailable(Exception):
     pass
 
 
-def annotations(path: Path, sid: int, lap: int, update: Any = None) -> dict[str, Any]:
+def annotations(
+    path: Path,
+    sid: int,
+    lap: int,
+    update: Any = None,
+    *,
+    ref_sid: int | None = None,
+    ref_lap: int | None = None,
+) -> dict[str, Any]:
     if update is not None:
         if (
             not isinstance(update, dict)
@@ -53,10 +61,10 @@ def annotations(path: Path, sid: int, lap: int, update: Any = None) -> dict[str,
         for attempt in range(2):
             try:
                 with store.atomic():
-                    result: dict[str, Any] = compare(store, sid, lap, blind=True)
+                    result: dict[str, Any] = compare(store, sid, lap, ref_sid, ref_lap, blind=True)
                     if not result["eligible"] or result.get("goal") not in {"push", "qualifying"}:
                         raise AnnotationUnavailable(
-                            "A compatible automatic push or qualifying pair is required."
+                            "A compatible local push or qualifying pair is required."
                         )
                     if not result["corners"]:
                         raise AnnotationUnavailable("No corner catalog is available.")

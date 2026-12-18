@@ -246,3 +246,98 @@ def test_annotation_update_allows_concurrent_writer_and_retries_snapshot(
     assert annotations(db_path, sid, 2)["labels"] == [label]
     with sqlite3.connect(db_path) as writer:
         assert writer.execute("SELECT value FROM unrelated_write").fetchall() == [(42,)]
+
+
+def test_fixed_annotations_use_explicit_pair_and_isolate_labels(tmp_path: Path) -> None:
+    db_path = tmp_path / "sessions.sqlite"
+    with Store(db_path) as db:
+        sid = start_monza_session(db)
+        store_corner_lap(db, sid, 1, 72, 50)
+        store_corner_lap(db, sid, 2, 80, 45)
+        store_corner_lap(db, sid, 3, 90, 40)
+        db.finish(sid, {"reason": "session_end"})
+        metadata = db.summary(sid)["metadata"]
+        assert isinstance(metadata, dict)
+        other = db.start("2", "Driver", 20, metadata)
+        store_corner_lap(db, other, 1, 100, 36)
+        db.finish(other, {"reason": "session_end"})
+        foreign = db.start("3", "Other driver", 20, metadata)
+        store_corner_lap(db, foreign, 1, 100, 36)
+        mismatch = db.start("4", "Driver", 20, {**metadata, "traction_control": 1})
+        store_corner_lap(db, mismatch, 1, 100, 36)
+        imported = db.start("6", "Driver", 20, {**metadata, "imported": True})
+        store_corner_lap(db, imported, 1, 100, 36)
+        invalid = db.start("5", "Driver", 20, metadata)
+        store_corner_lap(db, invalid, 1, 100, 36)
+        db.finish_lap(invalid, 1, 0, 508.728, 208728, ["invalid"], {})
+        assert not db.lap_result(invalid, 1)[0]
+
+    async def check() -> None:
+        async with dashboard(tmp_path) as (client, token):
+            headers = {"Authorization": f"Bearer {token}"}
+            path = f"/api/sessions/{sid}/laps"
+
+            async def get(target: int, query: str = "", status: int = 200) -> dict:
+                async with client.get(
+                    f"{path}/{target}/annotations{query}", headers=headers
+                ) as response:
+                    assert response.status == status
+                    return await response.json() if status == 200 else {}
+
+            await get(1, status=409)
+            auto = await get(2)
+            assert auto["reference"] == {"session_id": sid, "number": 1}
+            assert (await get(2, f"?session={sid}&lap=1"))["dataset"] == auto["dataset"]
+            later = await get(1, f"?session={sid}&lap=3")
+            assert later["reference"] == {"session_id": sid, "number": 3}
+            point = next(p for p in later["points"] if p["distance_m"] == 934)
+            assert point["delta_ms"] == pytest.approx(9340)
+            fixed = f"?session={other}&lap=1"
+            first = await get(1, fixed)
+            second = await get(2, fixed)
+            assert first["reference"] == second["reference"] == {"session_id": other, "number": 1}
+            assert (
+                len({first["dataset"], second["dataset"], later["dataset"], auto["dataset"]}) == 4
+            )
+            assert all(
+                not {"coaching", "advice", "confidence", "facts", "secondary"} & c.keys()
+                for c in first["corners"]
+            )
+            label = {"corner_id": 1, "code": "uncertain", "note": "Fixed reference"}
+            body = {"dataset": first["dataset"], **label}
+            for query, status in ((fixed, 200), (f"?session={sid}&lap=3", 409)):
+                async with client.put(
+                    f"{path}/1/annotations{query}", headers=headers, json=body
+                ) as response:
+                    assert response.status == status
+                    if status == 200:
+                        assert (await response.json())["labels"] == [label]
+            assert (await get(1, fixed))["labels"] == [label]
+            assert (await get(1, f"?session={sid}&lap=3"))["labels"] == []
+            assert (await get(2, fixed))["labels"] == []
+            assert await get(2) == auto
+            for query in ("?session=1", "?lap=1", "?session=bad&lap=1", "?session=0&lap=1"):
+                await get(1, query, 400)
+            for reference, lap in (
+                (sid, 1),
+                (foreign, 1),
+                (mismatch, 1),
+                (invalid, 1),
+                (imported, 1),
+            ):
+                async with client.get(
+                    f"{path}/1/annotations?session={reference}&lap={lap}", headers=headers
+                ) as response:
+                    assert response.status in (400, 409)
+            async with client.get(f"{path}/1/compare{fixed}", headers=headers) as response:
+                assert response.status == 200
+                manual = await response.json()
+                assert manual["strategy"] == "manual"
+                assert manual["eligible"] is False
+                assert manual["reference"] == first["reference"]
+            assert annotations(db_path, sid, 1, ref_sid=other, ref_lap=1) == {
+                **first,
+                "labels": [label],
+            }
+
+    asyncio.run(check())

@@ -332,12 +332,32 @@ class Dashboard:
         self._authorize(request)
         try:
             sid, lap = int(request.match_info["sid"]), int(request.match_info["lap"])
-            if sid >= 2**63 or lap > 999 or request.query:
+            if sid >= 2**63 or lap > 999:
                 raise ValueError("Invalid request.")
+            ref_sid = ref_lap = None
+            if request.query:
+                if len(request.query) != 2 or set(request.query) != {"session", "lap"}:
+                    raise ValueError("Invalid reference identifiers.")
+                session_text, lap_text = request.query["session"], request.query["lap"]
+                if not all(
+                    value.isascii() and value.isdecimal() for value in (session_text, lap_text)
+                ):
+                    raise ValueError("Invalid reference identifiers.")
+                ref_sid, ref_lap = int(session_text), int(lap_text)
+                if not (0 < ref_sid < 2**63 and 0 < ref_lap <= 999):
+                    raise ValueError("Invalid reference identifiers.")
             update = await request.json() if request.method == "PUT" else None
             if request.method == "PUT" and not isinstance(update, dict):
                 raise ValueError("Invalid annotation.")
-            result = await asyncio.to_thread(annotation_dataset, self.ingest.db, sid, lap, update)
+            result = await asyncio.to_thread(
+                annotation_dataset,
+                self.ingest.db,
+                sid,
+                lap,
+                update,
+                ref_sid=ref_sid,
+                ref_lap=ref_lap,
+            )
         except (SessionNotFoundError, KeyError) as exc:
             raise web.HTTPNotFound() from exc
         except AnnotationUnavailable as exc:

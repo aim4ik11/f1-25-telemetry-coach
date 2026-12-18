@@ -75,15 +75,19 @@ with Store(path) as store:
     const laps = page.locator(".hist-laps button");
     await laps.nth(1).waitFor();
     const dialog = page.getByRole("dialog");
-    async function open(index, status = 200) {
+    async function open(index, status = 200, query = "") {
       await laps.nth(index).click();
       const pending = page.waitForResponse(
         (r) =>
-          r.url().endsWith("/annotations") && r.request().method() === "GET",
+          r.url().endsWith("/annotations" + query) &&
+          r.request().method() === "GET",
       );
       await button("Label corners").click();
       const response = await pending;
-      assert.equal(response.status(), status);
+      assert.ok(
+        [status].flat().includes(response.status()),
+        `Expected ${status}, received ${response.status()}`,
+      );
       await dialog.waitFor();
       if (status !== 200) return;
       const sheet = await response.json();
@@ -98,6 +102,49 @@ with Store(path) as store:
     }
     await open(0, 409);
     await dialog.getByRole("button", { name: "Retry" }).waitFor();
+    const reference = dialog.getByLabel("Reference B");
+    const fixed = await reference
+      .locator('option[value*="lap=2"]')
+      .getAttribute("value");
+    assert.ok(fixed);
+    async function choose(value, status = 200) {
+      const pending = page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/annotations" + value) &&
+          r.request().method() === "GET",
+      );
+      await reference.selectOption(value);
+      const response = await pending;
+      assert.equal(response.status(), status);
+      return status === 200 ? response.json() : undefined;
+    }
+    const early = await choose(fixed);
+    assert.equal(early.lap, 1);
+    assert.equal(early.reference.number, 2);
+    assert.deepEqual(early.labels, []);
+    await dialog.getByRole("radio", { name: "Uncertain" }).check();
+    const earlyNote = dialog.getByRole("textbox");
+    await earlyNote.fill("Draft for chosen B");
+    page.once("dialog", (d) => d.dismiss());
+    await reference.selectOption("");
+    assert.equal(await reference.inputValue(), fixed);
+    assert.equal(await earlyNote.inputValue(), "Draft for chosen B");
+    await button("Save & next").click();
+    await dialog.getByText(/1 \/ 11 labelled/).waitFor();
+    await button("Close").click();
+    await open(1, [400, 409], fixed);
+    assert.equal(await reference.inputValue(), fixed);
+    await choose("");
+    await button("Close").click();
+    const autoUnavailable = await open(0, 409);
+    assert.equal(autoUnavailable, undefined);
+    const restoredEarly = await choose(fixed);
+    assert.equal(restoredEarly.dataset, early.dataset);
+    assert.equal(restoredEarly.labels[0].code, "uncertain");
+    await dialog.getByRole("radio", { name: "Uncertain" }).waitFor();
+    await button("Clear label").click();
+    await dialog.getByText(/0 \/ 11 labelled/).waitFor();
+    await choose("", 409);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     const sheet = await open(1);

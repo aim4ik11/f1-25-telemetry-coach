@@ -40,6 +40,9 @@ const en = {
   reload: "Reload comparison",
   target: "Target",
   reference: "Reference",
+  referenceSelect: "Reference B",
+  auto: "Auto previous",
+  fixedUnavailable: "Selected fixed reference unavailable",
   localDelta: "Corner elapsed A−B · s",
   deltaHint: "Positive delta means the target is behind.",
 };
@@ -168,10 +171,16 @@ export function Annotations({
   url,
   token,
   close,
+  reference,
+  candidates,
+  selectReference,
 }: {
   url: string;
   token: string;
   close: () => void;
+  reference: string;
+  candidates: { value: string; label: string }[];
+  selectReference: (reference: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [sheet, setSheet] = useState<AnnotationSheet>();
@@ -190,10 +199,11 @@ export function Annotations({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  const requestUrl = url + reference;
   useEffect(() => {
     const request = new AbortController();
     setError("");
-    fetch(url, {
+    fetch(requestUrl, {
       headers: { Authorization: `Bearer ${token}` },
       signal: request.signal,
     })
@@ -224,7 +234,7 @@ export function Annotations({
           );
       });
     return () => request.abort();
-  }, [url, token, retry]);
+  }, [requestUrl, token, retry]);
   const corner = sheet?.corners[index];
   const saved = labels.find((l) => l.corner_id === corner?.id);
   const dirty = code !== (saved?.code ?? null) || note !== (saved?.note ?? "");
@@ -246,7 +256,7 @@ export function Annotations({
     setBusy(true);
     setError("");
     try {
-      const r = await fetch(url, {
+      const r = await fetch(requestUrl, {
         method: "PUT",
         headers,
         body: JSON.stringify({
@@ -273,12 +283,16 @@ export function Annotations({
       setBusy(false);
     }
   }
-  function reloadComparison() {
-    if (!approve()) return;
+  function clearComparison() {
     setSheet(undefined);
     setLabels([]);
     setNote("");
     setCode(null);
+    setError("");
+  }
+  function reloadComparison() {
+    if (!approve()) return;
+    clearComparison();
     setRetry((v) => v + 1);
   }
   function exportLabels() {
@@ -333,6 +347,31 @@ export function Annotations({
           {en.close}
         </button>
       </header>
+      <label className="annotation-reference">
+        {en.referenceSelect}
+        <select
+          disabled={busy}
+          value={reference}
+          onChange={(ev) => {
+            if (!approve()) return;
+            clearComparison();
+            selectReference(ev.target.value);
+          }}
+        >
+          <option value="">{en.auto}</option>
+          {reference &&
+            !candidates.some((candidate) => candidate.value === reference) && (
+              <option value={reference}>
+                {en.fixedUnavailable} ({reference.slice(1)})
+              </option>
+            )}
+          {candidates.map((candidate) => (
+            <option key={candidate.value} value={candidate.value}>
+              {candidate.label}
+            </option>
+          ))}
+        </select>
+      </label>
       {!sheet ? (
         <p role="status">
           {error || en.loading}{" "}

@@ -60,7 +60,7 @@ PATCH /api/sessions/{sid}/goal приймає goal і необов’язков�
 
 ## REST порівняння, розмітки й обміну
 
-- GET /api/sessions/{sid}/laps/{lap}/annotations повертає графіки, межі, ідентифікатор набору й ручні мітки без автоматичної класифікації. PUT за тією самою адресою приймає dataset, corner_id, code і note до 500 символів. Значення null у code видаляє мітку. Відповідь містить актуальні labels. HTTP 409 означає непридатну або змінену пару. [Рішення про зберігання](decisions/008-manual-annotations.md).
+- GET /api/sessions/{sid}/laps/{lap}/annotations повертає графіки, межі, ідентифікатор набору й ручні мітки без автоматичної класифікації. Пара параметрів `?session=4&lap=7` задає [фіксоване коло B](decisions/011-fixed-reference.md) для GET і PUT. Без параметрів діє FR-17. Неповний або дубльований вибір повертає HTTP 400. PUT за тією самою адресою приймає dataset, corner_id, code і note до 500 символів. Значення null у code видаляє мітку. Відповідь містить актуальні labels. HTTP 409 означає непридатну або змінену пару. [Рішення про зберігання](decisions/008-manual-annotations.md).
 
 - GET /api/sessions/{sid}/laps/{lap}/compare повертає стратегію, ідентифікатори еталона, застереження, ознаки estimated та eligible і спільні точки. Для ручного вибору передай обидва параметри session і lap.
 - GET /api/sessions/{sid}/export та GET /api/sessions/{sid}/laps/{lap}/export повертають файл .apex.

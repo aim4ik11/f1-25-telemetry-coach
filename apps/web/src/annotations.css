@@ -212,3 +212,13 @@
     margin-left: 0;
   }
 }
+.annotation-reference {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.annotation-reference select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}

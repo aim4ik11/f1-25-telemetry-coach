@@ -6,7 +6,7 @@
 
 **[Карти Spa, Interlagos і Montréal](docs/experiment-track-maps.md)** · Запусти `TELEMETRY_DB="$PWD/local/exp02/study.sqlite" pnpm desktop`. У Sessions → Compare laps вибери номер на карті для переходу до апекса. У Label corners розгорни Racing lines.
 
-**[Ручна розмітка поворотів](docs/manual-annotations.md)** · У Sessions вибери валідне коло з автоматичним еталоном і відкрий Label corners. Для перевірки після збірки запусти з apps/web команду `node tests/annotations.mjs`. Сценарій використовує тимчасову синтетичну базу.
+**[Ручна розмітка поворотів](docs/manual-annotations.md)** · У Sessions вибери валідне коло й відкрий Label corners → Reference B. Залиш Auto previous або вибери конкретне еталонне коло, навіть якщо воно записане пізніше. Для перевірки після збірки запусти з apps/web команду `node tests/annotations.mjs`. Сценарій використовує тимчасову синтетичну базу.
 
 **v0.7 у роботі · [Driving analysis](docs/driving-analysis.md)**. Для перевірки записів із повторно обробленими джерельними кадрами запусти `TELEMETRY_DB="$PWD/local/v07.sqlite" pnpm desktop`. У Sessions вибери Monza, коло 3.
 

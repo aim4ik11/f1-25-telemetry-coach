@@ -169,6 +169,9 @@ type Props = {
 };
 export function History({ sessions, token, replay, updated }: Props) {
   const [annotating, setAnnotating] = useState(false);
+  const [annotationRefs, setAnnotationRefs] = useState<Record<string, string>>(
+    {},
+  );
   const [id, choose] = useState<number>();
   const [number, pick] = useState<number>();
   const [evidenceRequest, requestEvidence] = useState(0);
@@ -178,6 +181,38 @@ export function History({ sessions, token, replay, updated }: Props) {
   const l =
     s.laps.find((x) => x.number === number) ?? ranked(s)[0] ?? s.laps[0];
   const path = "/api/sessions/" + s.session_id;
+  const annotationScope = JSON.stringify([
+    s.profile,
+    m.track_id,
+    m.track_length_m,
+  ]);
+  const annotationRef = annotationRefs[annotationScope] ?? "";
+  const annotationCandidates = sessions
+    .filter(
+      (other) =>
+        !other.metadata.imported &&
+        other.profile === s.profile &&
+        other.metadata.device === m.device &&
+        m.track_id != null &&
+        m.track_id >= 0 &&
+        other.metadata.track_id === m.track_id &&
+        other.metadata.track_length_m === m.track_length_m,
+    )
+    .flatMap((other) =>
+      ranked(other)
+        .filter(
+          (candidate) =>
+            (other.session_id !== s.session_id ||
+              candidate.number !== l?.number) &&
+            ["push", "qualifying"].includes(
+              candidate.metadata.goal ?? other.metadata.goal ?? "",
+            ),
+        )
+        .map((candidate) => ({
+          value: `?session=${other.session_id}&lap=${candidate.number}`,
+          label: `#${other.session_id} · ${en.lapTitle} ${candidate.number} · ${clock(candidate.time_ms)}`,
+        })),
+    );
   const energy = l?.metadata.energy;
   const canReplay = l != null && replayLaps(s).includes(l);
   const busy = message === en.pending;
@@ -370,6 +405,14 @@ export function History({ sessions, token, replay, updated }: Props) {
                 key={"annotations-" + path + "/" + l.number}
                 url={path + "/laps/" + l.number + "/annotations"}
                 token={token}
+                reference={annotationRef}
+                candidates={annotationCandidates}
+                selectReference={(value) =>
+                  setAnnotationRefs((refs) => ({
+                    ...refs,
+                    [annotationScope]: value,
+                  }))
+                }
                 close={() => setAnnotating(false)}
               />
             )}
