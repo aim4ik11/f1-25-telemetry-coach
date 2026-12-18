@@ -2,7 +2,7 @@
 
 Локальний застосунок для запису телеметрії EA Sports F1 25, порівняння кіл і розбору поворотів. Гра працює на консолі або PC. Сервер запускається на комп’ютері, перегляд із телефона в тій самій мережі заплановано після v1.0.
 
-**[Повторювані події](docs/decisions/009-session-recurrences.md)** · У Sessions вибери сесію та відкрий Recurring patterns. Для незалежної ручної розмітки переглядай підсумок після її завершення.
+**[Повторювані події](docs/decisions/009-session-recurrences.md)** · У Sessions вибери сесію та відкрий Recurring patterns. На початку списку шукай [пріоритети тренування](docs/decisions/010-recurrence-severity.md). Натисни на номер кола, щоб відкрити Driving analysis. Для незалежної ручної розмітки переглядай підсумок після її завершення.
 
 **[Карти Spa та Interlagos](docs/experiment-track-maps.md)** · Запусти `TELEMETRY_DB="$PWD/local/exp02/study.sqlite" pnpm desktop`. У Sessions → Compare laps вибери номер на карті для переходу до апекса. У Label corners розгорни Racing lines.
 
