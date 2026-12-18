@@ -8,12 +8,14 @@ import socket
 import sqlite3
 import sys
 import threading
+import time
 from collections import Counter
 from pathlib import Path
 
 from . import session_cli
 from .archive import compress_capture, open_capture
 from .capture import Datagram, read_capture, replay
+from .power import SleepGuard
 from .protocol import Decoder
 from .receiver import record
 
@@ -92,7 +94,24 @@ def _record(args: argparse.Namespace) -> int:
                     file=sys.stderr,
                     flush=True,
                 )
-                written, dropped = record(sock, stream, stop, args.duration, diag.observe)
+                with SleepGuard() as guard:
+                    guard.set_active(True)
+                    next_check = time.monotonic() + 1
+
+                    def check_guard() -> None:
+                        nonlocal next_check
+                        now = time.monotonic()
+                        if now >= next_check:
+                            guard.set_active(True)
+                            next_check = now + 1
+
+                    def observe(packet: Datagram) -> None:
+                        check_guard()
+                        diag.observe(packet)
+
+                    written, dropped = record(
+                        sock, stream, stop, args.duration, observe, check_guard
+                    )
             finally:
                 signal.signal(signal.SIGINT, previous)
     diag.report()

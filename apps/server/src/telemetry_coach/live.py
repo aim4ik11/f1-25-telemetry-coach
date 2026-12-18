@@ -13,11 +13,13 @@ from pathlib import Path
 from .archive import open_capture
 from .capture import Datagram, read_capture
 from .core import Core, Lap
+from .power import SleepGuard
 from .protocol import HEADER, SIZES, Fields
 from .store import Profile, Store
 
 Message = dict[str, object]
 IDLE_SECONDS = 5
+SLEEP_IDLE_SECONDS = 30
 
 
 class Ingest(asyncio.DatagramProtocol):
@@ -63,13 +65,14 @@ class Ingest(asyncio.DatagramProtocol):
         except queue.Full:
             self.drops += 1
 
-    def _packets(self, core: Core) -> Iterator[Datagram]:
+    def _packets(self, core: Core, guard: SleepGuard) -> Iterator[Datagram]:
         if not self.simulation:
             while not self.stopping.is_set() or not self.pending.empty():
                 try:
                     yield self.pending.get(timeout=0.1)
                 except queue.Empty:
                     core.flush_pending()
+                    self._update_sleep_guard(core, guard)
             return
 
         # A recorded session may start with minutes of menu navigation.
@@ -88,6 +91,19 @@ class Ingest(asyncio.DatagramProtocol):
                     if delay > 0 and self.stopping.wait(delay):
                         break
                 yield packet
+
+    def _update_sleep_guard(self, core: Core, guard: SleepGuard) -> None:
+        if self.simulation:
+            return
+        last_ns = core.meta.get("last_ns")
+        active = (
+            bool(core.uid)
+            and not core.error
+            and not self.stopping.is_set()
+            and isinstance(last_ns, int)
+            and time.monotonic_ns() - self.origin_ns - last_ns < SLEEP_IDLE_SECONDS * 1_000_000_000
+        )
+        guard.set_active(active)
 
     def _send(self, **message: object) -> None:
         self.loop.call_soon_threadsafe(self.notify, message)
@@ -143,10 +159,16 @@ class Ingest(asyncio.DatagramProtocol):
             on_rewind=lambda sid: self._send(type="rewind", session_id=sid),
             on_lap_closed=lap_closed,
         )
+        with SleepGuard() as guard:
+            self._consume_packets(core, store, guard)
+        self._send(type="status", status="ended")
+
+    def _consume_packets(self, core: Core, store: Store, guard: SleepGuard) -> None:
         warned = False
         last_format = last_pause = -float("inf")
         try:
-            for packet in self._packets(core):
+            for packet in self._packets(core, guard):
+                self._update_sleep_guard(core, guard)
                 data = packet.data
                 if len(data) >= HEADER.size and int.from_bytes(data[:2], "little") != 2025:
                     if time.monotonic() - last_format >= 1:
@@ -182,9 +204,9 @@ class Ingest(asyncio.DatagramProtocol):
                 if core.error and not warned:
                     self._send(type="status", status="error", error="storage")
                     warned = True
+                self._update_sleep_guard(core, guard)
         finally:
             core.close()
-        self._send(type="status", status="ended")
 
     def stop(self) -> None:
         self.stopping.set()

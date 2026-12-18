@@ -1,0 +1,3 @@
+44b35240860df63e01866066c85b6308d28e4a012783a0d43534fab505a575d6  apps/server/src/telemetry_coach/cli.py
+b3f5fe813a129d532edd7674c4d7bff1a0274010df2f0321a574e4dfe45dcbc8  apps/server/src/telemetry_coach/live.py
+fcbbca8a0cd6b1703e7c5b7d39664bed6ce19319a8154304806f0af5c4d085a2  apps/server/src/telemetry_coach/power.py
