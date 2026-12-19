@@ -212,3 +212,28 @@ def test_pending_restart_publishes_rewind_on_idle(tmp_path: Path) -> None:
         engine.flush_pending()
         assert rewinds == [engine.sid]
         engine.close()
+
+
+def test_player_penalties_are_scoped_deduplicated_and_rewound(tmp_path: Path) -> None:
+    with store.Store(tmp_path / "penalties.sqlite") as db:
+        engine = core.Core(db)
+        run = Run(engine)
+        run.session()
+
+        def pena(code: int, vehicle: int, lap: int) -> bytes:
+            return (b"PENA" + bytes([code, 7, vehicle, 255, 0, lap, 0])).ljust(16, b"\0")
+
+        for tick in range(80):
+            run.frame(tick)
+            if tick == 30:
+                for code, car in [(12, 0), (13, 1), (13, 0), (13, 0), (2, 0)]:
+                    run.send(3, 1.5, pena(code, car, 1))
+                run.uid += 1
+                run.send(3, 1.5, pena(11, 0, 1))
+                run.uid -= 1
+        run.send(3, 3.8, pena(13, 0, 2))
+        run.send(3, 3.9, struct.pack("<4sIf", b"FLBK", 180, 3.0).ljust(16, b"\0"))
+        (sid,) = engine.close()
+        assert db.summary(sid)["metadata"]["player_penalties"] == [
+            {"lap": 1, "code": code, "frame": 31, "time_s": 1.5} for code in (12, 13)
+        ]

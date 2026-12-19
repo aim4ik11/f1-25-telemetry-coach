@@ -113,6 +113,7 @@ for (const width of [1380, 390]) {
                 priority: null,
               },
             ],
+            carried_laps: [5],
             coverage: [
               {
                 corner_id: 6,
@@ -132,7 +133,9 @@ for (const width of [1380, 390]) {
                   {
                     lap: 5,
                     status: "invalid_gap",
-                    invalidation: "before",
+                    invalidation: "at_start",
+                    incomplete: true,
+                    carry_from: 4,
                     events: ["traction_loss"],
                   },
                 ],
@@ -152,9 +155,15 @@ for (const width of [1380, 390]) {
     await page
       .getByRole("heading", { name: "All-attempt corner coverage" })
       .waitFor();
+    await page.getByText(/Confirmed penalty carryovers.*4 → 5/).waitFor();
     const coverage = page.locator(".recurrences-coverage");
     await coverage.getByText("Observed passes: 3 · Skipped laps: 1").waitFor();
     const lapFilter = coverage.getByLabel("Filter passes by lap");
+    await lapFilter.selectOption("5");
+    await coverage
+      .getByText("Lap 5 · Unfinished · Invalid with gap", { exact: true })
+      .waitFor();
+    await coverage.getByText("Game penalty carried from lap 4").waitFor();
     await lapFilter.selectOption("4");
     await coverage.getByText("Lap 4 · Invalid", { exact: true }).waitFor();
     await coverage

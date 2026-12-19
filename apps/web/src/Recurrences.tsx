@@ -11,7 +11,7 @@ const en = {
   rankingTitle: "Valid-lap recurring patterns",
   coverageTitle: "All-attempt corner coverage",
   coverageExplanation:
-    "Passes include invalid laps and laps with gaps. Observation counts use distinct laps. Skipped laps have insufficient coverage for this corner.",
+    "Only fully measured corners count, including on unfinished laps, invalid laps and laps with gaps. Observation counts use distinct laps. Skipped laps have insufficient coverage for this corner.",
   coverageMissing: "Corner coverage unavailable.",
   coverageEmpty: "No mapped corners available.",
   passes: "Observed passes",
@@ -21,6 +21,9 @@ const en = {
   skipped: "Skipped laps",
   noSkipped: "None",
   noRepeat: "No repeated observations.",
+  incomplete: "Unfinished",
+  carriedTitle: "Confirmed penalty carryovers (source → affected lap)",
+  carried: "Game penalty carried from lap",
   noEvents: "No observations detected",
   status: {
     valid: "Valid",
@@ -217,6 +220,14 @@ function RecurrencesContent({ url, token, disabled, selectLap }: Props) {
               </li>
             ))}
           </ul>
+          {!!response.carried_laps?.length && (
+            <p>
+              {en.carriedTitle} ·{" "}
+              {response.carried_laps
+                .map((lap) => [lap - 1, lap].join(" → "))
+                .join(", ")}
+            </p>
+          )}
           <Coverage coverage={response.coverage} />
         </>
       )}
@@ -308,9 +319,22 @@ function Coverage({ coverage }: { coverage?: CornerCoverage[] }) {
                 {selectedPasses.map((pass) => (
                   <li key={pass.lap}>
                     <strong>
-                      {en.lap} {pass.lap} · {en.status[pass.status]}
+                      {en.lap} {pass.lap} ·{" "}
+                      {pass.incomplete
+                        ? [
+                            en.incomplete,
+                            ...(pass.status === "valid"
+                              ? []
+                              : [en.status[pass.status]]),
+                          ].join(" · ")
+                        : en.status[pass.status]}
                     </strong>
                     <span>{en.invalidation[pass.invalidation]}</span>
+                    {pass.carry_from != null && (
+                      <span>
+                        {en.carried} {pass.carry_from}
+                      </span>
+                    )}
                     <span>
                       {pass.events.length
                         ? [...new Set(pass.events)].map(eventLabel).join(", ")

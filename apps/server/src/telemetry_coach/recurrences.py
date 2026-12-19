@@ -6,7 +6,7 @@ from statistics import median
 from typing import Any, TypedDict, cast
 
 from .driving import analyze
-from .partial import Coverage, add_lap, eligible_lap
+from .partial import Coverage, add_lap, carry_from, eligible_lap
 from .protocol import Fields
 from .segments import _load_corners
 from .store import Store
@@ -42,6 +42,7 @@ class Report(TypedDict):
     analyzed_laps: int
     patterns: list[Pattern]
     coverage: list[Coverage]
+    carried_laps: list[int]
 
 
 def _windows(hits: list[Hit]) -> list[list[Hit]]:
@@ -161,7 +162,7 @@ def _rank(patterns: list[Pattern], laps: dict[int, list[SpeedPoint]]) -> None:
 
 
 def report(store: Store, sid: int) -> Report:
-    """Read selected completed attempts and group event onsets deterministically."""
+    """Read selected attempts and group event onsets deterministically."""
     summary = store.summary(sid)
     laps = cast(list[dict[str, Any]], summary["laps"])
     metadata = cast(dict[str, Any], summary["metadata"])
@@ -177,14 +178,30 @@ def report(store: Store, sid: int) -> Report:
     valid = [lap for lap in laps if lap["valid"]]
     groups: dict[tuple[str, int | None], list[Hit]] = defaultdict(list)
     speeds: dict[int, list[SpeedPoint]] = {}
+    carried_laps: list[int] = []
+    penalties = metadata.get("player_penalties")
     for lap in laps:
+        invalid = "invalid" in lap["reasons"]
         rows = (
             list(store.samples(sid, lap["number"], include_revision=True))
-            if lap["valid"] or (corners and eligible_lap(lap["reasons"], bool(lap["time_ms"])))
+            if lap["valid"]
+            or (invalid and penalties)
+            or (corners and eligible_lap(lap["reasons"], bool(lap["time_ms"])))
             else []
         )
+        carry = carry_from(lap["number"], rows, penalties) if invalid else None
+        if carry is not None:
+            carried_laps.append(lap["number"])
         if corners:
-            add_lap(coverage, corners, lap["number"], rows, lap["reasons"], bool(lap["time_ms"]))
+            add_lap(
+                coverage,
+                corners,
+                lap["number"],
+                rows,
+                lap["reasons"],
+                bool(lap["time_ms"]),
+                carry,
+            )
         if not lap["valid"]:
             continue
         if not rows:
@@ -216,4 +233,5 @@ def report(store: Store, sid: int) -> Report:
         "analyzed_laps": len(speeds),
         "patterns": patterns,
         "coverage": coverage,
+        "carried_laps": carried_laps,
     }

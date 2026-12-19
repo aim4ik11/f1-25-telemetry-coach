@@ -43,6 +43,13 @@ def _payload(data: bytes, kind: int, player: int) -> Fields:
         }
     if kind == 3:
         event = data[start : start + 4].decode("ascii", "replace")
+        if event == "PENA":
+            return {
+                "event": event,
+                "penalty_code": data[start + 4],
+                "penalty_vehicle": data[start + 6],
+                "penalty_lap": data[start + 9],
+            }
         if event == "FLBK":
             frame, timestamp = unpack_from("<If", data, start + 4)
             return {"event": event, "flashback_frame": frame, "flashback_time_s": timestamp}

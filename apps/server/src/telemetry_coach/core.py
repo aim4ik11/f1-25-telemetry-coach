@@ -11,7 +11,7 @@ from typing import TypeVar
 from .attempts import PRACTICE, is_crossing
 from .capture import Datagram
 from .channels import enrich, history_lap
-from .protocol import Decoder, Fields
+from .protocol import CAR_COUNT, Decoder, Fields
 from .store import Profile, Store
 
 T = TypeVar("T")
@@ -136,6 +136,7 @@ class Core:
 
     def _reset(self) -> None:
         self.uid = ""
+        self.penalties: list[dict[str, int | float]] = []
         self.history: bytes | None = None
         self.sid = 0
         self.meta: dict[str, object] = {}
@@ -217,7 +218,29 @@ class Core:
         self.meta["last_ns"] = packet.elapsed_ns
         if kind == 3:
             event = fields["event"]
-            if event == "SEND":
+            if event == "PENA":
+                code = int(fields["penalty_code"])
+                frame = int(fields["overall_frame"])
+                penalty_lap = int(fields["penalty_lap"])
+                if (
+                    fields["player_index"] == fields["penalty_vehicle"]
+                    and int(fields["player_index"]) < CAR_COUNT
+                    and 10 <= code <= 15
+                    and penalty_lap > 0
+                    and frame > self.last_rollback_frame
+                ):
+                    entry = {
+                        "lap": penalty_lap,
+                        "code": code,
+                        "frame": frame,
+                        "time_s": float(fields["session_time_s"]),
+                    }
+                    if entry not in self.penalties:
+                        if len(self.penalties) < 1024:
+                            self.penalties.append(entry)
+                        else:
+                            self.stats["penalties_dropped"] += 1
+            elif event == "SEND":
                 self._end("session_end")
             elif event == "FLBK":
                 self._flashback(fields)
@@ -308,7 +331,7 @@ class Core:
         else:
             self._emit()
             pending = {}
-        self._rewind(target)
+        self._rewind(target, marker=overall)
         self.last_rollback_frame = overall
         if missing_resume:
             self.stats["missing_resume"] += 1
@@ -558,7 +581,16 @@ class Core:
             },
         )
 
-    def _rewind(self, target: float, *, restart: bool = False) -> None:
+    def _rewind(self, target: float, *, restart: bool = False, marker: int | None = None) -> None:
+        self.penalties = [
+            event
+            for event in self.penalties
+            if (
+                event["time_s"] < target
+                and (not restart or not self.active or event["lap"] < self.active.number)
+            )
+            or (marker is not None and event["frame"] > marker and event["time_s"] >= target)
+        ]
         self._flush()
         if restart and self.active:
             self._write(self.store.restart, self.sid, self.active.number)
@@ -606,6 +638,8 @@ class Core:
             return
         self._emit()
         self._finish_lap(0, self.last_game)
+        if self.penalties:
+            self.meta["player_penalties"] = sorted(self.penalties, key=lambda e: e["frame"])
         self.meta.update(reason=reason, stats=dict(self.stats))
         self._write(self.store.finish, self.sid, self.meta)
         self.closed.add(self.uid)

@@ -21,6 +21,8 @@ Invalidation = Literal["none", "before", "during", "after", "at_start", "unknown
 class Pass(TypedDict):
     lap: int
     status: Status
+    incomplete: bool
+    carry_from: int | None
     invalidation: Invalidation
     events: list[str]
 
@@ -119,7 +121,40 @@ def _invalidation(rows: list[Fields], invalid: bool, start: int, end: int) -> In
 
 
 def eligible_lap(reasons: list[str], completed: bool) -> bool:
-    return completed and not (set(reasons) - {"invalid", "gap"})
+    allowed = {"invalid", "gap"}
+    if not completed:
+        allowed.update({"incomplete", "partial_start"})
+    return not (set(reasons) - allowed)
+
+
+def carry_from(lap: int, rows: list[Fields], penalties: object) -> int | None:
+    """Require the player's two-lap penalty and an already invalid start."""
+    if lap <= 1 or not rows or not isinstance(penalties, list):
+        return None
+    first = rows[0]
+    distance = _number(first, "distance_m")
+    frame = _number(first, "overall_frame")
+    time = _number(first, "session_time_s")
+    if (
+        first.get("lap_invalid") != 1
+        or distance is None
+        or not 0 <= distance <= 15
+        or frame is None
+        or time is None
+    ):
+        return None
+    for event in penalties:
+        if (
+            not isinstance(event, dict)
+            or event.get("lap") != lap - 1
+            or event.get("code") not in (11, 13)
+        ):
+            continue
+        previous = _number(event, "frame")
+        when = _number(event, "time_s")
+        if previous is not None and 0 <= previous <= frame and when is not None and when <= time:
+            return lap - 1
+    return None
 
 
 def add_lap(
@@ -129,6 +164,7 @@ def add_lap(
     rows: list[Fields],
     reasons: list[str],
     completed: bool,
+    carry: int | None = None,
 ) -> None:
     eligible = eligible_lap(reasons, completed)
     invalid, gap = "invalid" in reasons, "gap" in reasons
@@ -162,6 +198,8 @@ def add_lap(
             {
                 "lap": lap,
                 "status": status,
+                "incomplete": not completed,
+                "carry_from": carry,
                 "invalidation": _invalidation(rows, invalid, start, end),
                 "events": sorted(kinds),
             }

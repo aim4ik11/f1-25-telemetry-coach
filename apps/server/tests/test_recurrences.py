@@ -260,3 +260,31 @@ def test_invalidation_transition_across_unobserved_corner_boundary(
     rows[0].update(distance_m=boundary - offset, lap_invalid=0)
     rows[1].update(distance_m=boundary + offset, lap_invalid=1)
     assert partial._invalidation(rows, True, 780, 960) == "unknown"
+
+
+@pytest.mark.parametrize("code, expected", [(11, 1), (13, 1), (12, None), (14, None), (15, None)])
+def test_incomplete_coverage_and_player_carry(
+    tmp_path: Path, code: int, expected: int | None
+) -> None:
+    with Store(tmp_path / "partial.sqlite") as db:
+        sid = db.start("2", "driver", 20, {"track_id": 11, "track_length_m": 5798})
+        rows = _rows(count=492, lap=2, lap_invalid=1)
+        for i, row in enumerate(rows):
+            row["distance_m"] = i * 2
+        for start in range(0, len(rows), 20):
+            db.append(sid, 2, 0, rows[start : start + 20])
+        db.finish_lap(sid, 2, 0, 37, None, ["incomplete", "gap", "invalid"], {})
+        event = {"lap": 1, "code": code, "frame": 899, "time_s": 11.9}
+        db.finish(sid, {"player_penalties": [event]})
+        result = recurrences.report(db, sid)
+        assert result["carried_laps"] == ([2] if expected else [])
+        assert result["analyzed_laps"] == 0 and not result["patterns"]
+        (entry,) = result["coverage"][0]["passes"]
+        assert entry["incomplete"] and entry["carry_from"] == expected
+        assert result["coverage"][1]["skipped_laps"] == [2]
+        assert partial.carry_from(2, rows, None) is None
+        assert partial.carry_from(2, rows, [dict(event, frame=901)]) is None
+        assert partial.carry_from(2, rows, [dict(event, time_s=13)]) is None
+        assert partial.carry_from(2, rows, [dict(event, lap=2)]) is None
+        rows[0]["lap_invalid"] = 0
+        assert partial.carry_from(2, rows, [event]) is None
