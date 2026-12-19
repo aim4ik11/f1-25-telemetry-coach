@@ -6,6 +6,7 @@ from statistics import median
 from typing import Any, TypedDict, cast
 
 from .driving import analyze
+from .partial import Coverage, add_lap, eligible_lap
 from .protocol import Fields
 from .segments import _load_corners
 from .store import Store
@@ -40,6 +41,7 @@ class Report(TypedDict):
     excluded_laps: int
     analyzed_laps: int
     patterns: list[Pattern]
+    coverage: list[Coverage]
 
 
 def _windows(hits: list[Hit]) -> list[list[Hit]]:
@@ -169,11 +171,22 @@ def report(store: Store, sid: int) -> Report:
         if isinstance(track_id, int) and isinstance(length, int)
         else []
     )
+    coverage: list[Coverage] = [
+        {"corner_id": corner["id"], "passes": [], "skipped_laps": []} for corner in corners
+    ]
     valid = [lap for lap in laps if lap["valid"]]
     groups: dict[tuple[str, int | None], list[Hit]] = defaultdict(list)
     speeds: dict[int, list[SpeedPoint]] = {}
-    for lap in valid:
-        rows = list(store.samples(sid, lap["number"], include_revision=True))
+    for lap in laps:
+        rows = (
+            list(store.samples(sid, lap["number"], include_revision=True))
+            if lap["valid"] or (corners and eligible_lap(lap["reasons"], bool(lap["time_ms"])))
+            else []
+        )
+        if corners:
+            add_lap(coverage, corners, lap["number"], rows, lap["reasons"], bool(lap["time_ms"]))
+        if not lap["valid"]:
+            continue
         if not rows:
             continue
         speeds[lap["number"]] = [_speed_point(row) for row in rows]
@@ -202,4 +215,5 @@ def report(store: Store, sid: int) -> Report:
         "excluded_laps": len(laps) - len(valid),
         "analyzed_laps": len(speeds),
         "patterns": patterns,
+        "coverage": coverage,
     }

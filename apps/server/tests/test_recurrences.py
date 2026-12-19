@@ -7,7 +7,7 @@ import pytest
 from test_dashboard import dashboard
 from test_driving import REAR_SLIDE, WHEELSPIN, _rows
 
-from telemetry_coach import recurrences
+from telemetry_coach import partial, recurrences
 from telemetry_coach.store import Store
 
 
@@ -37,6 +37,7 @@ def test_distinct_laps_group_priority_and_span(tmp_path: Path, spread: int, expe
         assert result["valid_laps"] == 3
         assert result["excluded_laps"] == 1
         assert result["analyzed_laps"] == 3
+        assert result["coverage"] == []
         if expected:
             (pattern,) = result["patterns"]
             assert pattern["kind"] == "traction_loss"
@@ -187,3 +188,75 @@ def test_rank_limits_distinct_corners_and_overlapping_windows() -> None:
     assert [p["corner_id"] for p in patterns] == [1, 2, 1, None, 3, 4, 5, 6, 7]
     assert [p["priority"] for p in patterns] == [1, None, None, None, 2, 3, None, None, None]
     assert patterns[-1]["severity"] is None
+
+
+def test_corner_coverage_keeps_invalid_passes_separate_from_ranking(tmp_path: Path) -> None:
+    """Monza T1 is covered on some excluded laps, but no gap may be bridged."""
+    with Store(tmp_path / "sessions.sqlite") as store:
+        sid = store.start("1", "driver", 20, {"track_id": 11, "track_length_m": 5798})
+        scenarios = [
+            ([], None, None),
+            (["invalid"], 700, None),
+            (["invalid"], 850, None),
+            (["invalid"], 1000, None),
+            (["invalid"], 0, None),
+            (["invalid"], None, None),
+            (["gap"], None, (1200, 1300)),
+            (["invalid", "gap"], 700, (850, 900)),
+            (["gap"], None, (780, 850)),
+            (["pit"], None, None),
+            (["invalid", "gap"], 1000, (1200, 1300)),
+        ]
+        for lap, (reasons, invalid_at, gap) in enumerate(scenarios, start=1):
+            rows = _rows(count=2900)
+            if lap == 10:
+                rows[0]["pit"] = 1
+            for row in rows:
+                distance = row["distance_m"] - 100
+                row.update(
+                    distance_m=distance, lap=lap, session_time_s=row["session_time_s"] + lap * 200
+                )
+                if invalid_at is not None and distance >= invalid_at:
+                    row["lap_invalid"] = 1
+                if 800 <= distance <= 830:
+                    row.update(steer=-0.5, lateral_g=1.3, **WHEELSPIN, **REAR_SLIDE)
+            for start in range(0, len(rows), 20):
+                batch = rows[start : start + 20]
+                if gap:
+                    batch = [row for row in batch if not gap[0] <= row["distance_m"] <= gap[1]]
+                store.append(sid, lap, 0, batch)
+            store.finish_lap(sid, lap, 0, lap * 200 + 157, 145000, reasons, {})
+        store.finish(sid, {"reason": "session_end"})
+        before = store.summary(sid)
+        result = recurrences.report(store, sid)
+        assert result["valid_laps"] == 1
+        assert result["patterns"] == []
+        assert [corner["corner_id"] for corner in result["coverage"]] == list(range(1, 12))
+        first = result["coverage"][0]
+        assert [
+            (entry["lap"], entry["status"], entry["invalidation"]) for entry in first["passes"]
+        ] == [
+            (1, "valid", "none"),
+            (2, "invalid", "before"),
+            (3, "invalid", "during"),
+            (4, "invalid", "after"),
+            (5, "invalid", "at_start"),
+            (6, "invalid", "unknown"),
+            (7, "gap", "none"),
+            (11, "invalid_gap", "after"),
+        ]
+        assert first["skipped_laps"] == [8, 9, 10]
+        assert all("traction_loss" in entry["events"] for entry in first["passes"])
+        assert recurrences.report(store, sid) == result
+        assert store.summary(sid) == before
+
+
+@pytest.mark.parametrize("boundary", [780, 960])
+@pytest.mark.parametrize("offset", [1, 10])
+def test_invalidation_transition_across_unobserved_corner_boundary(
+    boundary: int, offset: int
+) -> None:
+    rows = _rows(count=2)
+    rows[0].update(distance_m=boundary - offset, lap_invalid=0)
+    rows[1].update(distance_m=boundary + offset, lap_invalid=1)
+    assert partial._invalidation(rows, True, 780, 960) == "unknown"

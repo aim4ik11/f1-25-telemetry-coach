@@ -64,3 +64,43 @@
   color: var(--apex-text);
   margin: 4px 0 0;
 }
+.recurrences-coverage {
+  border-top: 1px solid var(--apex-line);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.recurrences-corner {
+  border: 1px solid var(--apex-line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.recurrences-corner summary {
+  cursor: pointer;
+  min-height: 44px;
+}
+.recurrences-corner summary span,
+.recurrences-passes span {
+  display: block;
+  margin-top: 4px;
+}
+.recurrences-passes {
+  padding: 0;
+  list-style: none;
+}
+.recurrences-passes li {
+  border-top: 1px solid var(--apex-line);
+  padding: 8px 0;
+}
+.recurrences-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.recurrences-filter select {
+  min-height: 44px;
+  max-width: 100%;
+}

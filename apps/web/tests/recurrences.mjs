@@ -94,6 +94,7 @@ for (const width of [1380, 390]) {
     );
     await retry.click();
     await page.getByText("No recurring patterns detected.").waitFor();
+    await page.getByText("Corner coverage unavailable.").waitFor();
     await toggle.click();
     await page.route(
       endpoint,
@@ -112,6 +113,32 @@ for (const width of [1380, 390]) {
                 priority: null,
               },
             ],
+            coverage: [
+              {
+                corner_id: 6,
+                passes: [
+                  {
+                    lap: 1,
+                    status: "valid",
+                    invalidation: "none",
+                    events: ["traction_loss"],
+                  },
+                  {
+                    lap: 4,
+                    status: "invalid",
+                    invalidation: "during",
+                    events: ["traction_loss"],
+                  },
+                  {
+                    lap: 5,
+                    status: "invalid_gap",
+                    invalidation: "before",
+                    events: ["traction_loss"],
+                  },
+                ],
+                skipped_laps: [6],
+              },
+            ],
           },
         }),
       { times: 1 },
@@ -122,13 +149,34 @@ for (const width of [1380, 390]) {
       await page.getByText("Priority 1", { exact: true }).count(),
       0,
     );
+    await page
+      .getByRole("heading", { name: "All-attempt corner coverage" })
+      .waitFor();
+    const coverage = page.locator(".recurrences-coverage");
+    await coverage.getByText("Observed passes: 3 · Skipped laps: 1").waitFor();
+    const lapFilter = coverage.getByLabel("Filter passes by lap");
+    await lapFilter.selectOption("4");
+    await coverage.getByText("Lap 4 · Invalid", { exact: true }).waitFor();
+    await coverage
+      .getByText("Invalidated during corner", { exact: true })
+      .waitFor();
+    assert.equal(
+      await coverage.getByText("Lap 1 · Valid", { exact: true }).count(),
+      0,
+    );
+    await lapFilter.selectOption("6");
+    await coverage
+      .getByText("Skipped laps: 6 · Insufficient corner coverage")
+      .waitFor();
+    assert.equal(await coverage.locator(".recurrences-passes li").count(), 0);
     await toggle.click();
     // Real data from an unmodified private snapshot for evidence navigation.
     for (const [track, corner, expectedLaps] of [
       ["Spa-Francorchamps", 6, [9, 11, 15]],
       ["Interlagos", 7, [5, 16, 17]],
     ]) {
-      await sessions.filter({ hasText: track }).first().click();
+      // Original series A is the oldest session for each track.
+      await sessions.filter({ hasText: track }).last().click();
       assert.equal(await toggle.getAttribute("aria-expanded"), "false");
       const response = page.waitForResponse((response) =>
         response.url().endsWith("/recurrences"),

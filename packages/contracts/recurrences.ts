@@ -20,9 +20,23 @@ export type RecurrencePattern = {
   priority: number | null;
 };
 
+export type CornerPass = {
+  lap: number;
+  status: "valid" | "invalid" | "gap" | "invalid_gap";
+  invalidation: "none" | "before" | "during" | "after" | "at_start" | "unknown";
+  events: string[];
+};
+
+export type CornerCoverage = {
+  corner_id: number;
+  passes: CornerPass[];
+  skipped_laps: number[];
+};
+
 export type RecurrencesResponse = {
   valid_laps: number;
   excluded_laps: number;
   analyzed_laps: number;
   patterns: RecurrencePattern[];
+  coverage?: CornerCoverage[];
 };
